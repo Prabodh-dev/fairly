@@ -244,6 +244,7 @@ describe('pinned patched transitive dependencies', () => {
       'fast-uri@>=3.0.0 <3.1.9': '^3.1.9',
       'fast-uri@>=4.0.0 <4.2.3': '^4.2.3',
       '@fastify/static>glob': '^14.0.2',
+      'minimatch@>=11.0.6 <11.0.10': '^11.0.10',
     });
     expect(lock.overrides).toEqual(overrides);
   });
@@ -256,7 +257,7 @@ describe('pinned patched transitive dependencies', () => {
       expect(atLeast(version, '14.0.2'), `glob@${version}`).toBe(true);
     }
     for (const version of versionsOf('minimatch').filter((v) => Number(v.split('.')[0]) >= 11)) {
-      expect(atLeast(version, '11.0.1'), `minimatch@${version}`).toBe(true);
+      expect(atLeast(version, '11.0.10'), `minimatch@${version}`).toBe(true);
     }
   });
 });
