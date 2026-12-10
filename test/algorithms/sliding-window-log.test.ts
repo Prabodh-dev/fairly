@@ -35,6 +35,14 @@ describe('sliding-window-log', () => {
     expect(results.filter((r) => r.allowed)).toHaveLength(4);
   });
 
+  it('admits exactly the limit across thousands of requests with identical timestamps', async () => {
+    const clock = new ManualClock(start);
+    const algorithm = new SlidingWindowLog({ store, clock });
+    const key = uniqueKey('swl');
+    const results = await Promise.all(Array.from({ length: 3_000 }, () => algorithm.check(key, 1_500, 60)));
+    expect(results.filter((result) => result.allowed)).toHaveLength(1_500);
+  });
+
   it('frees one slot per expiring entry, exactly at the reported reset time', async () => {
     const clock = new ManualClock(start);
     const algorithm = new SlidingWindowLog({ store, clock });
