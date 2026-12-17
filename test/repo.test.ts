@@ -248,7 +248,7 @@ describe('pinned patched transitive dependencies', () => {
     expect(lock.overrides).toEqual(overrides);
   });
 
-  it('resolves fast-uri, glob and minimatch to patched versions where the advisories applied', () => {
+  it('resolves fast-uri, glob, minimatch and vite to patched versions where the advisories applied', () => {
     for (const version of versionsOf('fast-uri')) {
       expect(atLeast(version, version.startsWith('3.') ? '3.1.9' : '4.2.3'), `fast-uri@${version}`).toBe(true);
     }
@@ -257,6 +257,9 @@ describe('pinned patched transitive dependencies', () => {
     }
     for (const version of versionsOf('minimatch').filter((v) => Number(v.split('.')[0]) >= 11)) {
       expect(atLeast(version, '11.0.10'), `minimatch@${version}`).toBe(true);
+    }
+    for (const version of versionsOf('vite').filter((v) => v.startsWith('8.3.'))) {
+      expect(atLeast(version.split('(')[0] ?? version, '8.3.7'), `vite@${version}`).toBe(true);
     }
   });
 });
