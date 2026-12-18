@@ -153,17 +153,17 @@ Memory after the 64-concurrency engine run above (500 keys, each key sent about 
 | token-bucket | 1.00 | 112 |
 <!-- bench:memory-per-key:end -->
 
-Bytes per tracked key as the limit grows (20 keys, each filled to its limit, window 3600 s so nothing expires during the run):
+This table comes from the earlier throughput run, before sliding window log members were shortened to 11 characters, so its log row (5,192) is not current; the profile below is the current measurement and I have not re-run this one.
 
-The tables below are the pre-change baseline measured with 36-character UUID members. Re-run the memory profile after the compact-member change before treating these figures as current.
+Bytes per tracked key as the limit grows (20 keys, each filled to its limit, window 3600 s so nothing expires during the run). This profile was measured on 2026-12-18 with Node 22.23.5 and Redis 7.4.12 (persistence off) on a 4 vCPU, 16 GiB machine, a different machine and Redis patch version from the throughput tables above:
 
 <!-- bench:memory-profile:start -->
 | Limit | fixed-window | sliding-window-log | sliding-window-counter | token-bucket |
 | ---: | ---: | ---: | ---: | ---: |
-| 10 | 80 | 584 | 80 | 104 |
-| 100 | 80 | 5,192 | 80 | 104 |
-| 1,000 | 80 | 118,840 | 80 | 112 |
-| 10,000 | 80 | 1,295,334 | 80 | 112 |
+| 10 | 80 | 328 | 80 | 104 |
+| 100 | 80 | 2,632 | 80 | 104 |
+| 1,000 | 80 | 94,724 | 80 | 112 |
+| 10,000 | 80 | 1,055,454 | 80 | 112 |
 <!-- bench:memory-profile:end -->
 
 ## What the numbers show
@@ -178,7 +178,7 @@ All differences below are from the tables above. Run-to-run spread on this share
 
 **Allowed percentage shows the burst and refill behavior.** With 500 keys and 100,000 requests each key receives about 200 requests against a limit of 100. Fixed window, sliding window log and sliding window counter admitted exactly 50.0 percent in every run: the whole run fits inside one window and each holds the line at the limit. Token bucket admitted more: 51 percent in the engine runs (which last about a second) and 55 to 56 percent in the HTTP runs (about 7 seconds). That is the bucket refilling at 100/60 tokens per second per key while the run is going, on top of the initial burst of 100. At one lane, 20,000 requests over 500 keys is 40 per key, under the limit, so everything is allowed. This run does not show fixed window's boundary weakness, because no window boundary fell inside a run; that behavior is demonstrated in the test suite (`permits up to twice the limit across a window boundary`) and described in `design.md`.
 
-**Memory is where the sliding window log pays for its precision.** Per tracked key, fixed window used 80 bytes, the counter 80 to 86 bytes, and token bucket 104 to 112 bytes, all independent of the limit. The log stored one sorted set entry per admitted request: 584 bytes at a limit of 10, 5,192 at 100, 118,840 at 1,000 and 1,295,334 at 10,000. At a limit of 100 that is about 65 times a fixed window counter; at 10,000 it is about 16,000 times. The per-entry cost is not constant: about 52 bytes per entry up to a limit of 100, and about 119 to 130 bytes per entry at 1,000 and 10,000, which fits Redis switching sorted sets from its compact encoding to a skiplist and hash table once they exceed the default threshold of 128 entries. Each entry's member is an 11-character base64url encoding of an 8-byte random identifier, down from the former 36-character UUID; the shorter member reduces per-entry payload, while growth with the limit remains. The counter measured here shows one Redis key per tracked key because each run ended inside a single window; in steady state it keeps a current and a previous bucket, so up to twice the 80 bytes. I did not measure that two-bucket steady state.
+**Memory is where the sliding window log pays for its precision.** Per tracked key, fixed window used 80 bytes, the counter 80 to 86 bytes, and token bucket 104 to 112 bytes, all independent of the limit. The log stored one sorted set entry per admitted request: 328 bytes at a limit of 10, 2,632 at 100, 94,724 at 1,000 and 1,055,454 at 10,000. At a limit of 100 that is about 33 times a fixed window counter; at 10,000 it is about 13,000 times. The per-entry cost is not constant: about 26 to 33 bytes per entry up to a limit of 100, and about 95 to 106 bytes per entry at 1,000 and 10,000, which fits Redis switching sorted sets from its compact encoding to a skiplist and hash table once they exceed the default threshold of 128 entries (I confirmed that setting on the Redis used, but did not measure the encoding of each key). Each entry's member is an 11-character base64url encoding of an 8-byte random identifier, down from the former 36-character UUID; the shorter member cut the log's bytes per key by about 44 percent at a limit of 10 and about 19 percent at 10,000 against an earlier run, while growth with the limit remains. That earlier run was on a different machine and Redis patch version, so the comparison is indicative rather than exact. Across three consecutive runs on Redis 7.4.12 the log figures were identical at limits 10 and 100, and varied by 0.2 percent at 1,000 and 0.04 percent at 10,000. The counter measured here shows one Redis key per tracked key because each run ended inside a single window; in steady state it keeps a current and a previous bucket, so up to twice the 80 bytes. I did not measure that two-bucket steady state.
 
 ### Choosing from these results
 

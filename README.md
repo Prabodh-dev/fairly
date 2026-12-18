@@ -90,11 +90,11 @@ Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers building an
 | Concurrency 64 | Engine req/s | Engine p99 | HTTP req/s | HTTP p99 | Bytes per key at limit 100 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | fixed-window | 87,777 | 1.96 ms | 14,572 | 10.58 ms | 80 |
-| sliding-window-log | 67,700 | 2.19 ms | 14,841 | 9.51 ms | 5,192 |
+| sliding-window-log | 67,700 | 2.19 ms | 14,841 | 9.51 ms | 2,632 |
 | sliding-window-counter | 82,790 | 1.96 ms | 14,896 | 10.84 ms | 80 |
 | token-bucket | 75,716 | 2.22 ms | 15,290 | 9.47 ms | 104 |
 
-Why these numbers matter: all four algorithms enforce the same limit exactly under concurrency, so the choice between them is a choice about cost and behavior, and the numbers say what each costs. The sliding window log is the most precise and the most expensive: about 15 to 25 percent fewer checks per second out of Redis than fixed window, and memory that grows with the limit (5 KB per key at a limit of 100, 1.3 MB at 10,000, against a constant 80 bytes for fixed window). Fixed window and the sliding window counter are the cheapest. Token bucket costs a small constant per key and is the only one that lets a client burst and then refills it at a steady rate (it admitted 55 percent of requests in a test where the others admitted 50). Through HTTP the four are within noise of each other, because the Node process, not Redis, is the limit there; script cost matters once several service instances share one Redis. Treat the absolute figures as one machine's, and the ratios as the finding.
+Why these numbers matter: all four algorithms enforce the same limit exactly under concurrency, so the choice between them is a choice about cost and behavior, and the numbers say what each costs. The sliding window log is the most precise and the most expensive: about 15 to 25 percent fewer checks per second out of Redis than fixed window, and memory that grows with the limit (about 2.6 KB per key at a limit of 100, 1.1 MB at 10,000, against a constant 80 bytes for fixed window). Fixed window and the sliding window counter are the cheapest. Token bucket costs a small constant per key and is the only one that lets a client burst and then refills it at a steady rate (it admitted 55 percent of requests in a test where the others admitted 50). Through HTTP the four are within noise of each other, because the Node process, not Redis, is the limit there; script cost matters once several service instances share one Redis. Treat the absolute figures as one machine's, and the ratios as the finding.
 
 ## How it works
 
