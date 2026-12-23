@@ -30,7 +30,7 @@
     "@types/node": "^26.6.12",
     "ajv": "^8.20.0",
     "eslint": "^10.17.0",
-    "testcontainers": "^12.2.2",
+    "testcontainers": "^12.2.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2",
